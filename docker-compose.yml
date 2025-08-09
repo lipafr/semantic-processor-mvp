@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  semantic_processor:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+      - .:/app
+    environment:
+      - PYTHONPATH=/app
+      - DEBUG=True
+    restart: unless-stopped

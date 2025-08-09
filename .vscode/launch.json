@@ -1,0 +1,33 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: FastAPI (Local)",
+            "type": "python",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            }
+        },
+        {
+            "name": "Docker: Attach to container",
+            "type": "docker",
+            "request": "attach",
+            "platform": "python",
+            "service": "semantic_processor",
+            "compose": {
+                "up": {
+                    "detached": true,
+                    "services": [
+                        "semantic_processor"
+                    ]
+                },
+                "files": [
+                    "${workspaceFolder}/docker-compose.yml"
+                ]
+            }
+        }
+    ]
+}

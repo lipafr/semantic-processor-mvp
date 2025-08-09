@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Семантический процессор MVP</title>
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 Семантический процессор MVP</h1>
+            <p>Автоматизация обработки ключевых слов</p>
+        </header>
+        
+        <main>
+            <div class="upload-section">
+                <h2>📁 Загрузка файла</h2>
+                <div class="upload-area">
+                    <p>Перетащите файл сюда или нажмите для выбора</p>
+                    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt">
+                    <button onclick="uploadFile()">Загрузить</button>
+                </div>
+            </div>
+            
+            <div class="status-section">
+                <h2>📊 Статус</h2>
+                <div id="status">Готов к работе</div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
