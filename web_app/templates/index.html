@@ -1,35 +1,163 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Семантический процессор MVP</title>
     <link href="/static/css/style.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
+
 <body>
     <div class="container">
-        <header>
-            <h1>🚀 Семантический процессор MVP</h1>
-            <p>Автоматизация обработки ключевых слов</p>
+        <!-- Заголовок -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-rocket"></i> Семантический процессор MVP</h1>
+                <p>Автоматизация обработки ключевых слов для рекламных кампаний</p>
+            </div>
         </header>
-        
-        <main>
-            <div class="upload-section">
-                <h2>📁 Загрузка файла</h2>
-                <div class="upload-area">
-                    <p>Перетащите файл сюда или нажмите для выбора</p>
-                    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt">
-                    <button onclick="uploadFile()">Загрузить</button>
+
+        <!-- Главный контент -->
+        <main class="main-content">
+            <!-- Секция загрузки -->
+            <section class="upload-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-cloud-upload-alt"></i> Загрузка файлов</h2>
+                        <p>Поддерживаемые форматы: CSV, Excel, TXT | Можно загружать несколько файлов одновременно</p>
+                    </div>
+
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-content">
+                            <i class="fas fa-file-upload upload-icon"></i>
+                            <p class="upload-text">Перетащите файлы сюда или <span class="upload-link"
+                                    onclick="document.getElementById('fileInput').click()">выберите файлы</span></p>
+                            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt" multiple hidden>
+                            <div class="upload-info">
+                                <small>Максимальный размер файла: 50 МБ каждый</small>
+                                <br>
+                                <small><i class="fas fa-info-circle"></i> Можно выбрать несколько файлов
+                                    одновременно</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Список выбранных файлов -->
+                    <div id="filesList" class="files-list" style="display: none;">
+                        <h3><i class="fas fa-list"></i> Выбранные файлы:</h3>
+                        <div id="filesContainer"></div>
+                    </div>
+
+                    <div class="upload-actions">
+                        <button id="uploadBtn" class="btn btn-primary" disabled>
+                            <i class="fas fa-upload"></i> Загрузить файлы (<span id="fileCount">0</span>)
+                        </button>
+                        <button id="clearBtn" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Очистить всё
+                        </button>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="status-section">
-                <h2>📊 Статус</h2>
-                <div id="status">Готов к работе</div>
-            </div>
+            </section>
+
+            <!-- Секция прогресса загрузки -->
+            <section class="progress-section" id="progressSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-spinner fa-spin"></i> Прогресс загрузки</h2>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-text" id="progressText">0% (0 из 0 файлов)</div>
+                    </div>
+
+                    <div id="uploadResults" class="upload-results"></div>
+                </div>
+            </section>
+
+            <!-- Секция статуса -->
+            <section class="status-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-info-circle"></i> Статус системы</h2>
+                    </div>
+
+                    <div id="statusContent" class="status-content">
+                        <div class="status-item status-ready">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Система готова к работе</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Секция информации о файлах -->
+            <section class="file-info-section" id="fileInfoSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-file-alt"></i> Информация о загруженных файлах</h2>
+                    </div>
+
+                    <div id="fileInfoContent" class="file-info-content">
+                        <!-- Динамический контент будет добавлен через JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Секция обработки (для будущих этапов) -->
+            <section class="processing-section" id="processingSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-cogs"></i> Обработка данных</h2>
+                        <p>Автоматическая очистка и группировка ключевых слов</p>
+                    </div>
+
+                    <div class="processing-content">
+                        <div class="processing-options">
+                            <h3>Параметры обработки:</h3>
+                            <div class="option-group">
+                                <label>
+                                    <input type="checkbox" id="removeDuplicates" checked>
+                                    Удалить дубликаты
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="cleanKeywords" checked>
+                                    Очистить ключевые слова
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="groupKeywords">
+                                    Группировать по тематикам
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="processing-actions">
+                            <button id="processBtn" class="btn btn-primary">
+                                <i class="fas fa-play"></i> Начать обработку
+                            </button>
+                            <button id="downloadBtn" class="btn btn-secondary" style="display: none;">
+                                <i class="fas fa-download"></i> Скачать результат
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
+
+        <!-- Футер -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2025 Семантический процессор MVP | Версия 1.0.0</p>
+                <p>Этап 1: MVP - Автоматизация обработки ключевых слов</p>
+            </div>
+        </footer>
     </div>
-    
+
     <script src="/static/js/app.js"></script>
 </body>
+
 </html>
