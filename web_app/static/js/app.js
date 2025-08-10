@@ -206,14 +206,147 @@ async function uploadSingleFile(file) {
         const result = await response.json();
 
         if (response.ok) {
+            // Показываем информацию о загруженном файле
+            displayFileInfo(result.file_info, result.upload_id);
             return { success: true, message: result.message, data: result.file_info };
         } else {
-            return { success: false, error: result.error || 'Неизвестная ошибка' };
+            return { success: false, error: result.detail || result.error || 'Неизвестная ошибка' };
         }
     } catch (error) {
         return { success: false, error: `Ошибка сети: ${error.message}` };
     }
 }
+
+function displayFileInfo(fileInfo, uploadId) {
+    const fileInfoSection = document.getElementById('fileInfoSection');
+    const fileInfoContent = document.getElementById('fileInfoContent');
+
+    if (!fileInfoSection || !fileInfoContent) return;
+
+    // Показываем секцию с информацией о файлах
+    fileInfoSection.style.display = 'block';
+
+    // Создаем HTML для отображения информации о файле
+    const fileInfoHtml = `
+        <div class="file-analysis" data-upload-id="${uploadId}">
+            <div class="file-header">
+                <h3><i class="fas fa-file-alt"></i> ${fileInfo.filename}</h3>
+                <span class="file-type-badge">${fileInfo.file_extension}</span>
+            </div>
+            
+            <div class="file-stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-database"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Размер файла</span>
+                        <span class="stat-value">${formatFileSize(fileInfo.file_size)}</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-list-ol"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Строк данных</span>
+                        <span class="stat-value">${fileInfo.rows_count || 0}</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-columns"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Колонок</span>
+                        <span class="stat-value">${fileInfo.columns_count || 0}</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-key"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Ключевых слов</span>
+                        <span class="stat-value">${fileInfo.keywords_detected || 0}</span>
+                    </div>
+                </div>
+            </div>
+            
+            ${fileInfo.columns && fileInfo.columns.length > 0 ? `
+                <div class="columns-section">
+                    <h4><i class="fas fa-table"></i> Структура данных:</h4>
+                    <div class="columns-list">
+                        ${fileInfo.columns.map((col, index) => `
+                            <span class="column-tag ${index === 0 ? 'primary-column' : ''}" title="Колонка ${index + 1}">
+                                ${col}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${fileInfo.sample_data && fileInfo.sample_data.length > 0 ? `
+                <div class="sample-section">
+                    <h4><i class="fas fa-eye"></i> Образец данных (первые строки):</h4>
+                    <div class="sample-table-container">
+                        ${createSampleTable(fileInfo.sample_data)}
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${fileInfo.encoding ? `
+                <div class="file-meta">
+                    <span class="meta-item"><i class="fas fa-font"></i> Кодировка: ${fileInfo.encoding}</span>
+                    <span class="meta-item"><i class="fas fa-clock"></i> Загружен: ${new Date(fileInfo.upload_time).toLocaleString()}</span>
+                </div>
+            ` : ''}
+            
+            ${fileInfo.errors && fileInfo.errors.length > 0 ? `
+                <div class="file-errors">
+                    <h4><i class="fas fa-exclamation-triangle"></i> Предупреждения:</h4>
+                    ${fileInfo.errors.map(error => `<div class="error-item">${error}</div>`).join('')}
+                </div>
+            ` : ''}
+        </div>
+    `;
+
+    // Добавляем информацию о файле (не заменяем, а добавляем)
+    fileInfoContent.insertAdjacentHTML('beforeend', fileInfoHtml);
+
+    // Показываем секцию обработки, если файлы загружены
+    showProcessingSection();
+}
+
+function createSampleTable(sampleData) {
+    if (!sampleData || sampleData.length === 0) return '<p>Нет данных для отображения</p>';
+
+    const headers = Object.keys(sampleData[0]);
+
+    return `
+        <table class="sample-table">
+            <thead>
+                <tr>
+                    ${headers.map(header => `<th>${header}</th>`).join('')}
+                </tr>
+            </thead>
+            <tbody>
+                ${sampleData.map(row => `
+                    <tr>
+                        ${headers.map(header => `<td>${row[header] || ''}</td>`).join('')}
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+}
+
+function showProcessingSection() {
+    const processingSection = document.getElementById('processingSection');
+    if (processingSection) {
+        processingSection.style.display = 'block';
+    }
+}
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function () {
+    showStatus('Система готова к работе', 'success');
+});
 
 function updateProgress(percentage, current, total) {
     progressFill.style.width = `${percentage}%`;
@@ -253,8 +386,3 @@ function showStatus(message, type = 'info') {
         </div>
     `;
 }
-
-// Инициализация
-document.addEventListener('DOMContentLoaded', function () {
-    showStatus('Система готова к работе', 'success');
-});
