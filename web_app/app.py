@@ -7,13 +7,23 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse
 from pathlib import Path
 import pandas as pd
-import numpy as np  # ← Добавьте эту строку
+import numpy as np
 import openpyxl
 from typing import List
 import aiofiles
 import os
 from datetime import datetime
 import uuid
+
+# 🎯 НОВОЕ: Импорт системы профилей
+try:
+    from processors.file_processor import analyze_file_with_profile
+    print("✅ Улучшенный процессор загружен")
+    USE_ENHANCED_PROCESSOR = True
+except ImportError as e:
+    print(f"⚠️ Улучшенный процессор не доступен: {e}")
+    print("📋 Используется базовая функциональность")
+    USE_ENHANCED_PROCESSOR = False
 
 app = FastAPI(title="Семантический процессор MVP", version="1.0.0")
 
@@ -92,14 +102,35 @@ async def upload_file(file: UploadFile = File(...)):
             detail=f"Внутренняя ошибка сервера при обработке файла: {str(e)}"
         )
 
+# 🎯 НОВАЯ функция analyze_file с профилями
 async def analyze_file(file_path: Path, original_filename: str, file_extension: str) -> dict:
     """
     Анализ загруженного файла и извлечение информации о ключевых словах
+    Версия с поддержкой профилей импорта
     """
     try:
-        analysis_result = {
+        print(f"🔍 Начинаем анализ файла: {original_filename}")
+        
+        # Используем улучшенный процессор если доступен
+        if USE_ENHANCED_PROCESSOR:
+            print("🚀 Используем улучшенный процессор с профилями")
+            file_info = analyze_file_with_profile(file_path, original_filename)
+            print(f"✅ Анализ с профилями завершен")
+            print(f"📊 Результат содержит profile_info: {'profile_info' in file_info}")
+            return file_info
+        else:
+            print("📋 Используем базовый анализ (профили недоступны)")
+            # Fallback на базовую функциональность
+            return await analyze_file_basic(file_path, original_filename, file_extension)
+    
+    except Exception as e:
+        error_msg = f"Критическая ошибка анализа: {str(e)}"
+        print(f"💥 {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return {
             "filename": original_filename,
-            "file_size": file_path.stat().st_size,
+            "file_size": file_path.stat().st_size if file_path.exists() else 0,
             "file_extension": file_extension,
             "upload_time": datetime.now().isoformat(),
             "rows_count": 0,
@@ -109,9 +140,30 @@ async def analyze_file(file_path: Path, original_filename: str, file_extension: 
             "keywords_detected": 0,
             "has_headers": False,
             "encoding": "utf-8",
-            "errors": []
+            "errors": [error_msg]
         }
-        
+
+# Резервная функция (ваш старый код)
+async def analyze_file_basic(file_path: Path, original_filename: str, file_extension: str) -> dict:
+    """
+    Базовый анализ файла (резервная функциональность)
+    """
+    analysis_result = {
+        "filename": original_filename,
+        "file_size": file_path.stat().st_size,
+        "file_extension": file_extension,
+        "upload_time": datetime.now().isoformat(),
+        "rows_count": 0,
+        "columns_count": 0,
+        "columns": [],
+        "sample_data": [],
+        "keywords_detected": 0,
+        "has_headers": False,
+        "encoding": "utf-8",
+        "errors": []
+    }
+    
+    try:
         # Обрабатываем в зависимости от типа файла
         if file_extension == '.csv':
             df = await process_csv_file(file_path, analysis_result)
@@ -123,34 +175,24 @@ async def analyze_file(file_path: Path, original_filename: str, file_extension: 
             raise ValueError(f"Неподдерживаемый тип файла: {file_extension}")
         
         if df is not None and not df.empty:
-            # ВАЖНО: Очищаем данные от inf, -inf, NaN
-            print("🧹 Очищаем данные от некорректных значений...")
-            
-            # Заменяем inf, -inf, NaN на None/пустые строки
-            import numpy as np
+            # Очищаем данные от некорректных значений
             df = df.replace([np.inf, -np.inf, np.nan], '')
             
             # Обновляем статистику
             analysis_result["rows_count"] = len(df)
             analysis_result["columns_count"] = len(df.columns)
             analysis_result["columns"] = list(df.columns)
-            
-            # Определяем наличие заголовков
             analysis_result["has_headers"] = detect_headers(df)
-            
-            # Подсчитываем количество ключевых слов
             analysis_result["keywords_detected"] = count_keywords(df)
             
-            # Берем образец данных (первые 5 строк) и очищаем их
+            # Берем образец данных
             sample_size = min(5, len(df))
             sample_df = df.head(sample_size).fillna('')
             
-            # Преобразуем все в строки для безопасности
             sample_data = []
             for _, row in sample_df.iterrows():
                 clean_row = {}
                 for col, value in row.items():
-                    # Преобразуем все значения в строки
                     if pd.isna(value) or value in [np.inf, -np.inf]:
                         clean_row[str(col)] = ""
                     else:
@@ -158,18 +200,14 @@ async def analyze_file(file_path: Path, original_filename: str, file_extension: 
                 sample_data.append(clean_row)
             
             analysis_result["sample_data"] = sample_data
-            
-            print(f"✅ Данные очищены и готовы к отправке")
-            print(f"📊 Статистика: {len(df)} строк, {len(df.columns)} колонок")
         
         return analysis_result
     
     except Exception as e:
-        error_msg = f"Ошибка анализа: {str(e)}"
-        print(f"💥 {error_msg}")
+        error_msg = f"Ошибка базового анализа: {str(e)}"
         analysis_result["errors"].append(error_msg)
         return analysis_result
-
+    
 async def process_csv_file(file_path: Path, analysis_result: dict) -> pd.DataFrame:
     """Обработка CSV файла с подробной диагностикой"""
     try:
